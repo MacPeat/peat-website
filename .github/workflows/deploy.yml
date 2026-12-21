@@ -1,0 +1,70 @@
+name: Publish Peat website
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '27 5 * * *'
+  workflow_dispatch:
+  repository_dispatch:
+    types: [db-updated]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: MacPeat/peat-compatibility
+          ref: main
+          path: compatibility
+          persist-credentials: false
+          sparse-checkout: |
+            db
+            recipes
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Find the latest packaged Peat release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          release=$(gh api repos/MacPeat/Peat/releases/latest)
+          version=$(jq -er '.tag_name | capture("^v(?<v>[0-9]+\\.[0-9]+\\.[0-9]+)$").v' <<< "$release")
+          for file in "Peat-$version.zip" "Peat-$version.zip.sha256"; do
+            jq -e --arg file "$file" 'any(.assets[]; .name == $file and .state == "uploaded" and .size > 0)' <<< "$release"
+          done
+          echo "PEAT_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Generate the site and verify pages, links and exports
+        run: |
+          node --check assets/site.js
+          node build.mjs compatibility
+          node verify.mjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
