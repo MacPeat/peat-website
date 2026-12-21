@@ -1,0 +1,5 @@
+verified-local = 'Verified'
+reported-upstream = 'Upstream'
+community = 'Community'
+blocked-anticheat = 'Blocked'
+blocked-publisher = 'Publisher block'

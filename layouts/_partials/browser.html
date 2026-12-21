@@ -1,0 +1,59 @@
+{{ $rows := site.Store.Get . }}
+{{ $games := eq . "catalog" }}
+{{ $anti := eq . "warnings" }}
+{{ $status := site.Data.statuses }}
+{{ if $anti }}{{ $status = dict "blocked" "Blocked" "warning" "Warning" }}{{ end }}
+{{ if eq . "predictions" }}{{ $status = dict "likely" "Likely" "maybe" "Maybe" "unlikely" "Unlikely" }}{{ end }}
+{{ $type := cond $games "games" (cond $anti "anti" "predictions") }}
+<section class="browser" data-type="{{ $type }}" data-base="{{ site.Home.RelPermalink }}">
+  {{ if $games }}
+    <div class="totals">
+      {{ range slice "verified-local" "reported-upstream" "community" "blocked-anticheat" "blocked-publisher" }}
+        <a href="{{ "database/" | relURL }}?status={{ . }}"><span class="pill {{ . }}">{{ index $status . }}</span><b>{{ len (where $rows "status" .) }}</b></a>
+      {{ end }}
+    </div>
+  {{ end }}
+  <form class="filters" role="search">
+    <label class="search">{{ partial "icon.html" "search" }}
+      <input type="search" name="q" aria-label="{{ if $anti }}Search restrictions{{ else }}Search games{{ end }}" placeholder="{{ if $anti }}Game or anti-cheat software{{ else }}Game or Steam ID{{ end }}" autocomplete="off">
+    </label>
+    <select name="status" aria-label="Status">
+      <option value="">All statuses</option>
+      {{ range $key, $label := $status }}<option value="{{ $key }}">{{ $label }}</option>{{ end }}
+    </select>
+    {{ if $games }}
+      <select name="renderer" aria-label="Renderer"><option value="">All renderers</option>
+        {{ range sort (uniq (apply $rows "index" "." "renderer")) }}{{ with . }}<option>{{ . }}</option>{{ end }}{{ end }}
+      </select>
+      <label class="only"><input type="checkbox" name="recipe" value="1">Has recipe</label>
+    {{ end }}
+  </form>
+  <div class="summary">
+    <span role="status" aria-live="polite">{{ len $rows | lang.FormatNumber 0 }} games</span>
+    <button class="clear" hidden>Clear filters</button>
+    <select class="sort" aria-label="Sort games" name="sort">
+      {{ if $games }}<option value="">Status first</option><option value="reports">Most reports</option><option value="recent">Recently tested</option>{{ end }}
+      <option value="title">Title A–Z</option><option value="reverse">Title Z–A</option>
+    </select>
+  </div>
+  <div class="results" tabindex="-1">
+    <table class="game-list {{ $type }}">
+      <thead><tr>
+        <th>Game</th><th>{{ if $games }}Status{{ else if $anti }}Mac warning{{ else }}Prediction{{ end }}</th>
+        <th>{{ if $games }}Renderer{{ else if $anti }}Anti-cheat{{ else }}Proton tier{{ end }}</th>
+        {{ if $games }}<th>Last tested</th>{{ end }}{{ if not $anti }}<th>Reports</th>{{ end }}<th aria-label="Open"></th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="empty" hidden><h3>No matching games</h3>
+      {{ if $games }}<a class="more" href="{{ "database/predictions/" | relURL }}">Check predictions</a>{{ end }}
+    </div>
+  </div>
+  <div class="pager"></div>
+  {{ if $games }}
+    <noscript><ul class="fallback">{{ range $rows }}
+      <li><a href="{{ printf "games/%s/" .id | relURL }}">{{ .title }}</a> · {{ index $status .status }}{{ with .renderer }} · {{ . }}{{ end }}</li>
+    {{ end }}</ul></noscript>
+  {{ end }}
+  <script type="application/json" id="{{ if $anti }}restrictions{{ else }}records{{ end }}">{{ $rows | jsonify | safeJS }}</script>
+</section>

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Peat game catalog</title>
+<meta name="robots" content="noindex,follow">
+<script>
+  const url = new URL('../../database/#anti-cheat', location.href)
+  for (const [key,value] of new URLSearchParams(location.search)) url.searchParams.set('ac_'+key,value)
+  location.replace(url)
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=../../database/#anti-cheat"></noscript>
+</head><body><a href="../../database/#anti-cheat">Open the game catalog</a></body></html>

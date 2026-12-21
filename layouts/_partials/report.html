@@ -1,0 +1,18 @@
+{{ $repo := .repository | default "gauthierpiarrette/highball-db" }}
+<details class="report">
+  <summary class="report-columns">
+    <span>{{ with .chip }}{{ strings.TrimPrefix "Apple " . }}{{ else }}—{{ end }}</span>
+    <span>{{ .macos | default "—" }}</span>
+    <span>{{ index site.Data.renderers (.renderer | default "") | default .renderer | default "—" }}</span>
+    <span>{{ with .rating }}{{ . }}/5{{ else }}—{{ end }}</span>
+  </summary>
+  <div class="report-detail">
+    {{ with .notes }}{{ with replaceRE "(?s)<!--.*?-->" "" . | strings.TrimSpace }}<p>{{ . }}</p>{{ end }}{{ end }}
+    {{ with .issues }}<p>{{ . }}</p>{{ end }}
+    {{ with .date }}{{ time.Format "Jan 2, 2006" . }}{{ end }}
+    {{ with .engine }} · {{ partial "engine.html" . }}{{ end }}
+    {{ if and .issue (findRE "^[a-zA-Z0-9._-]+/[a-zA-Z0-9._-]+$" $repo) }}
+      · <a href="https://github.com/{{ $repo }}/issues/{{ int .issue }}">Report #{{ int .issue }} ↗</a>
+    {{ end }}
+  </div>
+</details>

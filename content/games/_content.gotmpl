@@ -1,0 +1,79 @@
+{{/* Retain original JSON field names for exports. Page parameters hold just the lookup key. */}}
+{{ $db := newScratch }}
+{{ $statusOrder := slice "verified-local" "reported-upstream" "community" "blocked-anticheat" "blocked-publisher" }}
+{{ $db.Set "catalog" slice }}
+{{ $db.Set "predictions" slice }}
+{{ $db.Set "warnings" slice }}
+{{ $db.Set "games" slice }}
+{{ $db.Set "steam" dict }}
+{{ $db.Set "names" dict }}
+
+{{ range resources.Match "catalog/games/*.json" }}
+  {{ $game := transform.Unmarshal . }}
+  {{ if or (not (in $statusOrder $game.status)) (ne (path.BaseName .Name) $game.id) (not (findRE "^[a-z0-9][a-z0-9._-]*$" $game.id)) }}
+    {{ errorf "Invalid compatibility record %s" .Name }}
+  {{ end }}
+  {{ $reports := slice }}
+  {{ with resources.Get (printf "catalog/reports/%s.jsonl" $game.id) }}
+    {{ $lines := split (strings.TrimSpace .Content) "\n" }}
+    {{ range $lines }}
+      {{ if strings.TrimSpace . }}{{ $reports = $reports | append (transform.Unmarshal .) }}{{ end }}
+    {{ end }}
+    {{ $reports = sort $reports "date" "desc" }}
+  {{ end }}
+  {{ $game = merge $game (dict "reports" $reports) }}
+  {{ $mode := $game.renderer | default "" }}
+  {{ with resources.Get (printf "recipes/%s.json" $game.id) }}
+    {{ $recipe := transform.Unmarshal . }}
+    {{ if ne $recipe.id $game.id }}{{ errorf "Recipe mismatch in %s" .Name }}{{ end }}
+    {{ $game = merge $game (dict "recipeData" $recipe) }}
+    {{ $mode = or $mode $recipe.gameRenderer $recipe.renderer "" }}
+  {{ end }}
+  {{ $renderer := index $.Site.Data.renderers $mode | default "" }}
+  {{ if $game.nativeVulkan }}{{ $renderer = "Vulkan" }}{{ end }}
+
+  {{ $summary := dict "id" $game.id "title" $game.title "app" $game.steam_appid
+    "status" $game.status "renderer" $renderer "date" $game.lastVerified
+    "count" (len $reports) "recipe" (not (not $game.recipeData)) "mac" (default false $game.nativeMac.available) }}
+  {{ $db.Add "catalog" (slice $summary) }}
+  {{ $db.Add "games" (slice $game) }}
+  {{ $db.SetInMap "names" (partial "title-key.html" $game.title) $game.id }}
+  {{ with $game.steam_appid }}
+    {{ $id := string (int .) }}
+    {{ if index ($db.Get "steam") $id }}{{ errorf "Duplicate Steam ID %s" $id }}{{ end }}
+    {{ $db.SetInMap "steam" $id $game.id }}
+  {{ end }}
+  {{ $.Site.Store.Set $game.id $game }}
+  {{ $.AddPage (dict "path" $game.id "title" $game.title "params" (dict "id" $game.id "renderer" $renderer)) }}
+{{ end }}
+{{ if not ($db.Get "catalog") }}{{ errorf "No games found. Check out peat-compatibility next to peat-website." }}{{ end }}
+{{ $rows := slice }}
+{{ range $statusOrder }}
+  {{ $rows = $rows | append (sort (where ($db.Get "catalog") "status" .) "title") }}
+{{ end }}
+{{ .Site.Store.Set "catalog" $rows }}
+{{ .Site.Store.Set "games" ($db.Get "games") }}
+
+{{/* Prefer a Mac record over a prediction with the same Steam ID or title. */}}
+{{ $source := resources.Get "catalog/derived/derived.json" | transform.Unmarshal }}
+{{ $.Site.Store.Set "derived" $source }}
+{{ range $id, $g := $source.games }}
+  {{ if not (findRE "^[0-9]+$" $id) }}{{ errorf "Invalid Steam ID %s" $id }}{{ end }}
+  {{ if or (index ($db.Get "steam") $id) (index ($db.Get "names") (partial "title-key.html" $g.title)) }}
+    {{ continue }}
+  {{ end }}
+  {{ $slug := printf "steam-%s" $id }}
+  {{ $db.Add "predictions" (slice (dict "id" $slug "app" $id "title" $g.title "status" $g.macPrediction
+    "renderer" $g.protonTier "count" $g.recentReports)) }}
+  {{ $.AddPage (dict "path" $slug "title" $g.title "params" (dict "appid" $id "prediction" true)
+    "sitemap" (dict "disable" true)) }}
+{{ end }}
+{{ .Site.Store.Set "predictions" ($db.Get "predictions") }}
+
+{{ $anti := resources.Get "catalog/anticheat.json" | transform.Unmarshal }}
+{{ range $anti.games }}
+  {{ $id := index ($db.Get "names") (partial "title-key.html" .title) }}
+  {{ with .steam_appid }}{{ $id = or (index ($db.Get "steam") (string (int .))) $id }}{{ end }}
+  {{ $db.Add "warnings" (slice (dict "id" $id "app" .steam_appid "title" .title "status" .macVerdict "renderer" (delimit .anticheats ", "))) }}
+{{ end }}
+{{ .Site.Store.Set "warnings" ($db.Get "warnings") }}

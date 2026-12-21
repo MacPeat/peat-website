@@ -1,0 +1,103 @@
+{{ $g := site.Store.Get .Params.id }}
+{{ $recipe := $g.recipeData | default dict }}
+{{ $test := $g.verified | default dict }}
+{{ $ac := $g.anticheat | default dict }}
+{{ $launcher := $g.requiresLauncher | default dict }}
+{{ $native := $g.nativeMac | default dict }}
+{{ $blocked := hasPrefix $g.status "blocked" }}
+{{ $ratings := where $g.reports "rating" "in" (slice "1" "2" "3" "4" "5") }}
+{{ $playable := where $ratings "rating" "in" (slice "3" "4" "5") }}
+<a class="back" data-back href="{{ "database/" | relURL }}">← Game catalog</a>
+<h1>{{ .Title }}</h1>
+<div class="verdict">
+  <span class="pill {{ $g.status }}">{{ index site.Data.statuses $g.status }}</span>
+  {{ if $blocked }}
+    {{ with $ac.names }}<span>{{ delimit . ", " }}</span>{{ end }}
+  {{ else }}
+    {{ with $ratings }}<span title="Ratings of 3 or higher include games that need workarounds.">{{ len $playable }} of {{ len . }} rated playable</span>{{ end }}
+    {{ with $g.lastVerified }}<span>Tested {{ time.Format "Jan 2, 2006" . }}</span>{{ end }}
+  {{ end }}
+  {{ with $native.available }}<span>Mac version · {{ $native.where }}</span>{{ end }}
+</div>
+{{ if or $recipe .Params.renderer $test.chip $g.requiresLauncher }}
+  <dl class="specs">
+    {{ with .Params.renderer }}<div><dt>Renderer</dt><dd>{{ . }}</dd></div>{{ end }}
+    {{ with $recipe.engine }}<div><dt>Wine engine</dt><dd>{{ partial "engine.html" . }}</dd></div>{{ end }}
+    {{ with $g.requiresLauncher }}<div><dt>Launcher</dt><dd>{{ .name }}</dd></div>{{ end }}
+    {{ with $test.chip }}<div><dt>Tested on</dt><dd>{{ . }}{{ with $test.macos }} · macOS {{ . }}{{ end }}</dd></div>{{ end }}
+    {{ with $recipe }}<div><dt>Recipe</dt><dd><a href="#recipe">{{ if .optIn }}Optional{{ else }}Available{{ end }} ↓</a></dd></div>{{ end }}
+  </dl>
+{{ end }}
+
+{{/* Keep the underlying record available without turning it into the page introduction. */}}
+{{ $brief := le (strings.RuneCount $g.notes) 150 }}
+{{ if and $brief $g.notes }}
+  <p class="brief">{{ $g.notes }}</p>
+{{ else if and (not $g.reports) (not $blocked) }}
+  <p class="brief">{{ $g.notes | truncate 150 }}</p>
+{{ end }}
+{{ with $g.reports }}
+  <section id="reports" class="reports">
+    <h2>Player reports <span>{{ len . }}</span></h2>
+    <div class="report-columns" aria-hidden="true"><span>Chip</span><span>macOS</span><span>Renderer</span><span>Rating</span></div>
+    {{ range first 3 . }}{{ partial "report.html" . }}{{ end }}
+    {{ if gt (len .) 3 }}
+      <details class="older">
+        <summary>{{ sub (len .) 3 }} more {{ if eq (len .) 4 }}report{{ else }}reports{{ end }}</summary>
+        {{ range after 3 . }}{{ partial "report.html" . }}{{ end }}
+      </details>
+    {{ end }}
+  </section>
+{{ end }}
+
+<div class="disclosures">
+  {{ with $recipe }}
+    <details id="recipe">
+      <summary>Game recipe</summary>
+      <dl class="facts">
+        {{ with $.Params.renderer }}<div><dt>Renderer</dt><dd>{{ . }}</dd></div>{{ end }}
+        {{ with .engine }}<div><dt>Engine</dt><dd>{{ partial "engine.html" . }}</dd></div>{{ end }}
+        {{ with .requires }}<div><dt>Requires</dt><dd>{{ delimit . ", " }}</dd></div>{{ end }}
+        {{ range where .steps "type" "environment" }}<div><dt>Variable</dt><dd><code>{{ .name }}={{ .value }}</code></dd></div>{{ end }}
+      </dl>
+      <a href="{{ site.Params.compatibility }}/blob/main/recipes/games/{{ .id }}.json">View recipe on GitHub ↗</a>
+    </details>
+  {{ end }}
+  {{ with $g.knownIssues }}
+    <details><summary>Known issues <span>{{ len . }}</span></summary>
+      {{ range . }}
+        <section><strong>{{ .symptom }}</strong>
+          {{ with .cause }}<p>{{ . }}</p>{{ end }}
+          {{ with .fix }}<p>{{ . }}</p>{{ end }}
+        </section>
+      {{ end }}
+    </details>
+  {{ end }}
+  {{ with $g.rendererResults }}
+    <details><summary>Renderer tests</summary>
+      {{ range $key, $test := . }}
+        <section><strong>{{ index site.Data.renderers $key | default $key }} · {{ $test.verdict }}</strong>{{ with $test.detail }}<p>{{ . }}</p>{{ end }}</section>
+      {{ end }}
+    </details>
+  {{ end }}
+  <details>
+    <summary>Notes and sources</summary>
+    {{ if not $brief }}<p>{{ $g.notes }}</p>{{ end }}
+    {{ with $g.startNotice }}<p>{{ . }}</p>{{ end }}
+    {{ with $launcher.note }}<p>{{ . }}</p>{{ end }}
+    {{ with $ac.note }}<p>{{ . }}</p>{{ end }}
+    {{ with $g.launchArgs }}<p>Launch arguments · <code>{{ delimit . " " }}</code></p>{{ end }}
+    {{ with $g.verified }}
+      {{ with .engine }}<p>Test engine · {{ partial "engine.html" . }}</p>{{ end }}
+      {{ with .fps }}<p>{{ . }}</p>{{ end }}
+      {{ with .how }}<p>{{ . }}</p>{{ end }}
+      {{ with .result }}<p>{{ . }}</p>{{ end }}
+    {{ end }}
+    {{ with $g.provenance }}<p>{{ . }}</p>{{ end }}
+    <a href="{{ site.Params.compatibility }}/blob/main/db/games/{{ $g.id }}.json">Source record ↗</a>
+  </details>
+</div>
+<div class="game-links">
+  <a href="{{ site.Params.compatibility }}/issues/new?template=report.yml">Share a report ↗</a>
+  {{ with $g.steam_appid }}<a href="https://store.steampowered.com/app/{{ int . }}/">Steam ↗</a>{{ end }}
+</div>

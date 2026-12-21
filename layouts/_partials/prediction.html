@@ -1,0 +1,20 @@
+{{ $source := site.Store.Get "derived" }}
+{{ $id := .Params.appid }}
+{{ $game := index $source.games $id }}
+{{ $data := dict "source" $source.source "license" $source.license "generated" $source.generated "prediction" $game }}
+{{ (resources.FromString (printf "data/steam/%s.json" $id) (jsonify $data)).Publish }}
+<a class="back" data-back href="{{ "database/predictions/" | relURL }}">← Predictions</a>
+<h1>{{ .Title }}</h1>
+<p class="brief">Linux-based estimate. No confirmed Mac test.</p>
+<dl class="specs">
+  <div><dt>Prediction</dt><dd>{{ $game.macPrediction | title }}</dd></div>
+  <div><dt>Proton tier</dt><dd>{{ $game.protonTier | title }}</dd></div>
+  <div><dt>Linux reports</dt><dd>{{ $game.recentReports }}</dd></div>
+  <div><dt>Snapshot</dt><dd>{{ $source.generated }}</dd></div>
+</dl>
+{{ with $game.anticheat }}<p class="sub">Anti-cheat · {{ delimit . ", " }}</p>{{ end }}
+<div class="game-links">
+  <a href="https://www.protondb.com/app/{{ $id }}">ProtonDB ↗</a>
+  <a href="{{ "docs/data/" | relURL }}">ODbL 1.0</a>
+  <a href="{{ site.Params.compatibility }}/issues/new?template=report.yml">Share a Mac report ↗</a>
+</div>

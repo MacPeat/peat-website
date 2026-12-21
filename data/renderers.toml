@@ -1,0 +1,7 @@
+dxmt = 'DXMT'
+d3dmetal = 'D3DMetal'
+dxvk = 'DXVK'
+wined3d = 'WineD3D'
+vkd3d = 'vkd3d-proton'
+mullion = 'Mullion'
+winemetalgl = 'WineMetalGL'

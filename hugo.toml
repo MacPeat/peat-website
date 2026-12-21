@@ -1,0 +1,32 @@
+baseURL = 'https://macpeat.github.io/peat-website/'
+title = 'Peat'
+languageCode = 'en-US'
+disableKinds = ['RSS', 'taxonomy', 'term']
+
+[params]
+  release = '0.1.0'
+  repo = 'https://github.com/MacPeat/Peat'
+  compatibility = 'https://github.com/MacPeat/peat-compatibility'
+
+[[menus.main]]
+  name = 'Catalog'
+  pageRef = '/database'
+  weight = 1
+[[menus.main]]
+  name = 'Install'
+  pageRef = '/docs/install'
+  weight = 2
+[[menus.main]]
+  name = 'Guide'
+  pageRef = '/docs/guide'
+  weight = 3
+
+[[module.mounts]]
+  source = 'assets'
+  target = 'assets'
+[[module.mounts]]
+  source = '../peat-compatibility/db'
+  target = 'assets/catalog'
+[[module.mounts]]
+  source = '../peat-compatibility/recipes/games'
+  target = 'assets/recipes'

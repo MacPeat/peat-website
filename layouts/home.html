@@ -1,0 +1,46 @@
+{{ define "main" }}
+  {{ partial "exports.html" . }}
+  {{ $library := "assets/library.webp" | relURL }}
+  <section class="hero"><div class="wrap showcase">
+    <div class="intro">
+      <h1>{{ .Title }}</h1>
+      <p>{{ .Description }}</p>
+      <div class="actions">
+        {{ partial "download.html" . }}
+        <a href="{{ "database/" | relURL }}" class="button secondary">{{ partial "icon.html" "search" }}Game catalog</a>
+      </div>
+      <div class="requirements">
+        <a href="{{ site.Params.repo }}/releases/tag/v{{ site.Params.release }}">Version {{ site.Params.release }}</a><i></i> Apple silicon <i></i> macOS 27+
+      </div>
+    </div>
+    <a class="preview" href="{{ $library }}" aria-label="Enlarge the Peat library screenshot">
+      <img src="{{ $library }}" fetchpriority="high" width="2000" height="1514" alt="Games, launchers and compatibility ratings in Peat">
+      <span>{{ partial "icon.html" "expand" }}</span>
+    </a>
+  </div></section>
+  <dialog aria-label="Peat library">
+    <form method="dialog"><button aria-label="Close preview">{{ partial "icon.html" "close" }}</button></form>
+    <img src="{{ $library }}" width="2000" height="1514" alt="Peat’s game library and compatibility ratings">
+  </dialog>
+  <section class="wrap lookup">
+    <div class="line">
+      <h2>Game compatibility</h2>
+      <form class="quick" action="{{ "database/" | relURL }}" role="search">
+        <label class="search">{{ partial "icon.html" "search" }}<input type="search" name="q" placeholder="Search {{ len (site.Store.Get "catalog") | lang.FormatNumber 0 }} games" aria-label="Search games" required></label>
+        <button aria-label="Search">{{ partial "icon.html" "arrow" }}</button>
+      </form>
+    </div>
+    <div class="examples">
+      {{ range .Params.examples }}
+        {{ with site.GetPage (printf "/games/%s" .) }}
+          {{ $g := site.Store.Get .Params.id }}
+          <a class="example" href="{{ .RelPermalink }}">
+            <span class="cover {{ .Params.id }}"></span>
+            <span><strong>{{ .Title }}</strong><span class="pill {{ $g.status }}">{{ index site.Data.statuses $g.status }}</span> <small>{{ .Params.renderer }}</small></span>
+            {{ partial "icon.html" "arrow" }}
+          </a>
+        {{ end }}
+      {{ end }}
+    </div>
+  </section>
+{{ end }}

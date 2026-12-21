@@ -22,20 +22,28 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          path: website
           persist-credentials: false
       - uses: actions/checkout@v6
         with:
           repository: MacPeat/peat-compatibility
           ref: main
-          path: compatibility
+          path: peat-compatibility
           persist-credentials: false
           sparse-checkout: |
             db
             recipes
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          package-manager-cache: false
+      - name: Install Hugo
+        env:
+          HUGO_VERSION: '0.154.2'
+          HUGO_SHA256: 6473b8fe2ff0a5b13af217eb780f3a03aa34d43ba4506314c6156f11074a418d
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_${HUGO_VERSION}_linux-amd64.tar.gz" -o "$RUNNER_TEMP/hugo.tar.gz"
+          echo "$HUGO_SHA256  $RUNNER_TEMP/hugo.tar.gz" | sha256sum --check
+          mkdir -p "$RUNNER_TEMP/hugo-bin"
+          tar -xzf "$RUNNER_TEMP/hugo.tar.gz" -C "$RUNNER_TEMP/hugo-bin" hugo
+          echo "$RUNNER_TEMP/hugo-bin" >> "$GITHUB_PATH"
       - name: Find the latest packaged Peat release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -46,15 +54,16 @@ jobs:
           for file in "Peat-$version.zip" "Peat-$version.zip.sha256"; do
             jq -e --arg file "$file" 'any(.assets[]; .name == $file and .state == "uploaded" and .size > 0)' <<< "$release"
           done
-          echo "PEAT_VERSION=$version" >> "$GITHUB_ENV"
-      - name: Generate the site and verify pages, links and exports
+          echo "HUGO_PARAMS_RELEASE=$version" >> "$GITHUB_ENV"
+      - name: Build with Hugo and verify pages, links and exports
+        working-directory: website
         run: |
+          hugo --printPathWarnings --panicOnWarning
           node --check assets/site.js
-          node build.mjs compatibility
           node verify.mjs
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: website/public
 
   deploy:
     needs: build

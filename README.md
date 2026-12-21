@@ -1,31 +1,28 @@
 # Peat for Mac
 
-Source for [macpeat.github.io/peat-website](https://macpeat.github.io/peat-website/). The [Peat app](https://github.com/MacPeat/Peat) and [compatibility records](https://github.com/MacPeat/peat-compatibility) live in separate repositories. This site follows the [Highball website](https://github.com/gauthierpiarrette/highball-website) publishing model.
+[Peat website and game catalog](https://macpeat.github.io/peat-website/), built with [Hugo](https://gohugo.io/) and published on GitHub Pages.
 
-## Preview
+## Local preview
 
-Use Node.js 22 or later. The generator and tests use the Node standard library. The site works without a database server or a runtime API key.
+Install Hugo 0.154.2 and put [peat-compatibility](https://github.com/MacPeat/peat-compatibility) beside this checkout. From this directory run
 
 ```sh
 git clone https://github.com/MacPeat/peat-compatibility.git ../peat-compatibility
-SITE_URL=http://localhost:8000/ node build.mjs
-SITE_URL=http://localhost:8000/ node verify.mjs
-npx --yes serve dist --listen 8000
+hugo server
 ```
 
-Pass the compatibility checkout as the first argument to `node build.mjs` if it lives elsewhere. With no environment variables the build targets `https://macpeat.github.io/peat-website/`. The output folder `dist/` is generated and ignored. Only rebuilds of a folder marked by the generator can replace it.
+Open the URL printed by Hugo. To build into `public/` and check links, catalog records and exports, run `hugo --printPathWarnings --panicOnWarning && node verify.mjs`. Node is only needed for verification.
 
-- Edit landing, setup, comparison, and help pages in `lib/pages.mjs`.
-- Shared layout and icons live in `lib/ui.mjs`. The scripts and styles in `assets/` run directly in the browser.
-- `build.mjs` joins games, matching recipes and player reports. `lib/games.mjs` renders game pages, the compatibility browser and the anti-cheat lookup.
-- Mac records take precedence over Linux-derived predictions. Predictions have separate URLs, carry `noindex` and stay out of the sitemap.
-- Data exports include `data/games.json`, `data/steam/<appid>.json`, `data/predictions.json` and `data/anticheat.json`.
+## Editing
+
+- Edit the homepage and guides in `content/`, templates in `layouts/` and CSS and JavaScript in `assets/`.
+- [The content adapter](content/games/_content.gotmpl) joins games, reports and recipes from the directories mounted in `hugo.toml`. Change game data in the compatibility repository.
+- Mac records take precedence over Linux predictions. Prediction pages stay out of the sitemap and use `noindex`.
+- JSON downloads and license files are listed on the [catalog data page](https://macpeat.github.io/peat-website/docs/data/).
 
 ## Deployment
 
-The Pages workflow runs on pushes to main, daily, on manual requests and on a `db-updated` repository dispatch. It reads the latest stable Peat release, checks that the ZIP and SHA-256 files exist, then passes `PEAT_VERSION` to the generator. Download links point straight to the app repository. No installer is mirrored here.
-
-To refresh after a data or release change, run the **Publish Peat website** workflow from the Actions tab. Scheduled builds need no cross-repository token.
+[GitHub Actions](.github/workflows/deploy.yml) builds on pushes to main, daily, on manual runs and on `db-updated` events. It checks the latest [Peat release](https://github.com/MacPeat/Peat/releases/latest) for a ZIP and checksum, then sets `HUGO_PARAMS_RELEASE` to update download links.
 
 ## Credits and licensing
 

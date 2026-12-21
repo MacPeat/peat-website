@@ -1,0 +1,12 @@
+{{/* Keep the public data files independent of Hugo's front matter normalization. */}}
+{{ $games := site.Store.Get "games" }}
+{{ (resources.FromString "data/games.json" (jsonify $games)).Publish }}
+{{ range $games }}
+  {{ if .steam_appid }}
+    {{ (resources.FromString (printf "data/steam/%d.json" (int .steam_appid)) (jsonify .)).Publish }}
+  {{ end }}
+{{ end }}
+{{ range $path, $target := dict "derived/derived.json" "predictions.json" "anticheat.json" "anticheat.json" "LICENSE" "CC0.txt" "derived/LICENSE" "ODbL.txt" "anticheat.LICENSE" "anticheat.LICENSE.txt" }}
+  {{ $asset := resources.Get (printf "catalog/%s" $path) }}
+  {{ (resources.FromString (printf "data/%s" $target) $asset.Content).Publish }}
+{{ end }}

@@ -1,0 +1,22 @@
+{{ define "main" }}
+  <div class="wrap listing">
+    <div class="line"><h1>{{ .Title }}</h1>
+      <a class="more" href="{{ site.Params.compatibility }}/issues/new?template=report.yml">Report a game {{ partial "icon.html" "external" }}</a>
+    </div>
+    <nav class="tabs" aria-label="Data source">
+      <a href="{{ "database/" | relURL }}" {{ if not .Params.predictions }}aria-current="page"{{ end }}>Mac records</a>
+      <a href="{{ "database/predictions/" | relURL }}" {{ if .Params.predictions }}aria-current="page"{{ end }}>Predictions</a>
+    </nav>
+    {{ if .Params.predictions }}
+      <p class="sub">Estimates from <a href="{{ "docs/data/" | relURL }}">ProtonDB on Linux</a>. Mac compatibility is unconfirmed.</p>
+      {{ partial "browser.html" "predictions" }}
+    {{ else }}
+      {{ partial "browser.html" "catalog" }}
+      <details class="restrictions" id="anti-cheat">
+        <summary>Anti-cheat restrictions</summary>
+        <p class="sub">Some multiplayer games require Windows drivers that Wine cannot load. Restrictions can vary by game mode. <a href="{{ "docs/data/" | relURL }}">Sources</a></p>
+        {{ partial "browser.html" "warnings" }}
+      </details>
+    {{ end }}
+  </div>
+{{ end }}

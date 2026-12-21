@@ -35,11 +35,33 @@ if ($('[data-back]') && document.referrer) {
 const panel=$('.browser')
 if (panel) setupBrowser(panel)
 
+const restrictions=$('#anti-cheat')
+if (restrictions) {
+  restrictions.addEventListener('toggle',()=>{
+    if (restrictions.open && !restrictions.dataset.ready) {
+      setupBrowser(restrictions.querySelector('.browser'))
+      restrictions.dataset.ready='true'
+    }
+  })
+}
+
+function showDetails() {
+  const target = document.getElementById(location.hash.slice(1))
+  if (target instanceof HTMLDetailsElement) {
+    target.open = true
+    target.scrollIntoView({block:'start'})
+  }
+}
+$('a[href="#recipe"]')?.addEventListener('click',()=> { $('#recipe').open = true })
+window.addEventListener('hashchange',showDetails)
+showDetails()
+
 function setupBrowser(panel) {
+  const $ = selector => panel.querySelector(selector)
   const {type,base}=panel.dataset
   const games=type==='games'
   const anti=type==='anti'
-  const list=JSON.parse($('#records').textContent)
+  const list=JSON.parse($('script[type="application/json"]').textContent)
   const fields=$('.filters').elements
   const sort=$('.sort')
   const labels={
@@ -48,8 +70,9 @@ function setupBrowser(panel) {
     warning:'Warning',likely:'Likely',maybe:'Maybe',unlikely:'Unlikely'
   }
   const params=new URLSearchParams(location.search)
+  const keyFor=name=>anti?'ac_'+name:name
   const pageSize=25
-  let page=Math.max(1,parseInt(params.get('page'),10)||1)
+  let page=Math.max(1,parseInt(params.get(keyFor('page')),10)||1)
   const normal=s=>s.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f'’®™]/g,'').replace(/[^\p{L}\d]+/gu,' ').trim()
   const aliases={'age-of-empires-iv-anniversary-edition':'aoe4 aoeiv age of empires 4','counter-strike-2':'cs2','grand-theft-auto-v':'gta5 gta v','red-dead-redemption-2':'rdr2'}
   const collator=new Intl.Collator('en',{sensitivity:'base',numeric:true})
@@ -60,7 +83,7 @@ function setupBrowser(panel) {
   }
   if(!games) list.sort(byTitle)
   for(const field of [...fields,sort]) {
-    const value=params.get(field.name)
+    const value=params.get(keyFor(field.name))
     if(!value) continue
     if(field.type==='checkbox') field.checked=value==='1'
     else if(field.tagName!=='SELECT'||[...field.options].some(o=>o.value===value)) field.value=value
@@ -137,15 +160,16 @@ function setupBrowser(panel) {
     $('.summary span').textContent=filtered.length.toLocaleString('en-US')+(filtered.length===1?' game':' games')
     $('.clear').hidden=!(query||status||engine||fields.recipe?.checked||sort.value!==defaultSort)
     pager(total)
-    const q=new URLSearchParams()
-    if(query) q.set('q',query)
-    if(status) q.set('status',status)
-    if(engine) q.set('renderer',engine)
-    if(fields.recipe?.checked) q.set('recipe','1')
-    if(sort.value!==defaultSort) q.set('sort',sort.value)
-    if(page>1) q.set('page',page)
-    const url=location.pathname+(q.size?'?'+q:'')
-    if(url!==location.pathname+location.search) history.replaceState(null,'',url)
+    const url=new URL(location.href)
+    const values={q:query,status,renderer:engine,recipe:fields.recipe?.checked?'1':'',
+      sort:sort.value!==defaultSort?sort.value:'',page:page>1?page:''}
+    for (const [k,v] of Object.entries(values)) {
+      if(v) url.searchParams.set(keyFor(k),v)
+      else url.searchParams.delete(keyFor(k))
+    }
+    if(anti) url.hash='anti-cheat'
+    if(url.href!==location.href) history.replaceState(null,'',url)
+    if(anti) return
     for(const a of document.querySelectorAll('.tabs a,.empty a')) {
       a.search=query?'?'+new URLSearchParams({q:query}):''
     }

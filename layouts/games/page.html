@@ -1,0 +1,9 @@
+{{ define "main" }}
+  <article class="wrap game">
+    {{ if .Params.prediction }}
+      {{ partial "prediction.html" . }}
+    {{ else }}
+      {{ partial "game.html" . }}
+    {{ end }}
+  </article>
+{{ end }}

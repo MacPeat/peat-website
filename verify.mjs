@@ -1,55 +1,73 @@
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { base, root, zip } from './lib/ui.mjs'
 
-const read = f=>readFileSync('dist/'+f,'utf8')
-const games=JSON.parse(read('data/games.json'))
-const predictions=JSON.parse(read('data/predictions.json'))
-const siteMap=new Set(Array.from(read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g), m=>m[1]))
-const checked=new Set()
-function check(path,noindex=false) {
-  const html=read(path+'index.html')
-  assert.equal(siteMap.has(new URL(path,base).href), !noindex, path+' sitemap')
-  assert.equal(html.includes('noindex,follow'),noindex,path+' indexing')
-  assert.equal(html.match(/<h1>/g)?.length,1,path+' heading')
-  assert(html.includes('href="'+zip+'"'), path+' download')
-  for(const [,url] of html.matchAll(/(?:href|src|action)="([^"]+)"/g)) {
-    if(url.startsWith('#')) {
-      assert(html.includes('id="'+url.slice(1)+'"'),path+' missing anchor '+url)
-    } else if(!url.startsWith('https://')&&!checked.has(url)) {
-      assert(url.startsWith(root),path+' outside project '+url)
-      const file=url.slice(root.length).split(/[?#]/)[0]
-      assert(existsSync('dist/'+file),path+' broken link '+url)
-      checked.add(url)
+const read = file => readFileSync('public/' + file, 'utf8')
+const home = read('index.html')
+const base = new URL(home.match(/rel="canonical" href="([^"]+)"/)[1])
+const version = process.env.HUGO_PARAMS_RELEASE || home.match(/Version (\d+\.\d+\.\d+)/)[1]
+const zip = `https://github.com/MacPeat/Peat/releases/download/v${version}/Peat-${version}.zip`
+const sitemap = new Set(Array.from(read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g), m => m[1]))
+const checked = new Set()
+
+function checkPage(path, prediction = false) {
+  const page = new URL(path, base)
+  const html = read(path + 'index.html')
+  assert.equal(sitemap.has(page.href), !prediction, path + ' sitemap')
+  assert.equal(html.includes('noindex,follow'), prediction, path + ' indexing')
+  assert.equal(html.match(/<h1>/g)?.length, 1, path + ' heading')
+  assert(html.includes('href="' + zip + '"'), path + ' download')
+  assert(!html.includes('#ZgotmplZ'), path + ' invalid URL')
+  for (const [, link] of html.matchAll(/(?:href|src|action)="([^"]+)"/g)) {
+    if (link.startsWith('#')) {
+      assert(html.includes('id="' + link.slice(1) + '"'), path + ' missing anchor ' + link)
+      continue
     }
+    const url = new URL(link, page)
+    if (url.origin !== base.origin || checked.has(url.pathname)) continue
+    assert(url.pathname.startsWith(base.pathname), path + ' outside project ' + link)
+    const file = url.pathname.slice(base.pathname.length)
+    assert(existsSync('public/' + file + (url.pathname.endsWith('/') ? 'index.html' : '')), path + ' broken link ' + link)
+    checked.add(url.pathname)
   }
+  return html
 }
-function records(path) {
-  return JSON.parse(read(path+'index.html').match(/id="records">(.*?)<\/script>/s)[1])
+
+function records(path, id = 'records') {
+  const html = read(path + 'index.html')
+  return JSON.parse(html.split(`id="${id}">`)[1].split('</script>')[0])
 }
-const entries=records('database/')
-assert.equal(entries.length,games.length)
-assert(games.some(g=>g.recipeData) && games.some(g=>g.reports.length))
-assert.equal(new Set(entries.map(g=>g.id)).size,entries.length)
-for(const g of games) {
-  const html=read('games/'+g.id+'/index.html')
-  if(g.recipeData) assert(html.includes('id="recipe"'),g.id)
-  if(g.reports.length) assert(html.includes('id="reports"'),g.id)
-  if(g.steam_appid) assert.equal(JSON.parse(read('data/steam/'+g.steam_appid+'.json')).id,g.id)
+
+const games = JSON.parse(read('data/games.json'))
+const entries = records('database/')
+const catalog = new Map(entries.map(game => [game.id, game]))
+assert.equal(catalog.size, entries.length)
+assert.equal(entries.length, games.length)
+assert(games.some(g => g.recipeData) && games.some(g => g.reports.length))
+for (const game of games) {
+  const row = catalog.get(game.id)
+  assert.equal(row.count, game.reports.length, game.id)
+  assert.equal(row.recipe, !!game.recipeData, game.id)
+  const html = checkPage('games/' + game.id + '/')
+  assert.equal(html.includes('id="recipe"'), row.recipe, game.id)
+  assert.equal(html.match(/<details class="report">/g)?.length ?? 0, row.count, game.id)
+  if (game.steam_appid) assert.equal(JSON.parse(read('data/steam/' + game.steam_appid + '.json')).id, game.id)
 }
-const extra=records('database/predictions/')
-for(const g of extra) {
-  assert(predictions.games[g.app])
-  assert(existsSync('dist/data/steam/'+g.app+'.json'))
-  check('games/'+g.id+'/',true)
+
+const predictions = JSON.parse(read('data/predictions.json'))
+const extra = records('database/predictions/')
+for (const game of extra) {
+  assert(predictions.games[game.app], game.id)
+  assert(existsSync('public/data/steam/' + game.app + '.json'), game.id)
+  checkPage('games/' + game.id + '/', true)
 }
-const checks=records('docs/anti-cheat/')
-assert.equal(checks.length,Object.keys(JSON.parse(read('data/anticheat.json')).games).length)
-for (const g of checks) if (g.id) assert(existsSync('dist/games/'+g.id+'/index.html'))
-assert.equal(readdirSync('dist/games').length,games.length+extra.length)
-for(const url of siteMap) {
-  assert(url.startsWith(base.href),url)
-  check(url.slice(base.href.length))
+assert.equal(readdirSync('public/games').length, games.length + extra.length)
+const warnings = records('database/', 'restrictions')
+assert.equal(warnings.length, Object.keys(JSON.parse(read('data/anticheat.json')).games).length)
+for (const game of warnings) if (game.id) assert(catalog.has(game.id), game.id)
+assert(read('docs/anti-cheat/index.html').includes('database/#anti-cheat'))
+for (const url of sitemap) {
+  assert(url.startsWith(base.href), url)
+  const path = url.slice(base.href.length)
+  if (!path.startsWith('games/')) checkPage(path)
 }
-for(const g of entries) assert(siteMap.has(new URL('games/'+g.id+'/',base).href),g.id)
-console.log(`Checked ${siteMap.size} indexed pages, ${extra.length} prediction pages, ${checked.size} distinct local links.`)
+console.log(`Checked ${sitemap.size} indexed pages, ${extra.length} predictions and ${checked.size} local paths.`)
