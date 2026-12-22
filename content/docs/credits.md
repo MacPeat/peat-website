@@ -3,7 +3,22 @@ title = 'Credits'
 description = 'Peat contributors, sources and licenses.'
 +++
 
-Peat is a fork of [Highball](https://github.com/gauthierpiarrette/highball) by Gauthier Piarrette and contributors. Thanks to the Wine, CodeWeavers, Gcenx, Sikarugir, MetalSharp, DXMT and DXVK teams and everyone who tests games.
+Peat is a fork of [Highball](https://github.com/gauthierpiarrette/highball) by Gauthier Piarrette and contributors. [Peat Runtimes](https://github.com/MacPeat/peat-runtimes) builds on [Highball Engine](https://github.com/gauthierpiarrette/highball-engine).
+
+## Wine engines
+
+- **CrossOver** · [Wine](https://gitlab.winehq.org/wine/wine) built from [CodeWeavers’ CrossOver sources](https://www.codeweavers.com/crossover/source) with [Highball and Peat patches](https://github.com/MacPeat/peat-runtimes/tree/main/patches).
+- **Sikarugir** · [Gcenx](https://github.com/Gcenx) and [Sikarugir’s Wine builds](https://github.com/Sikarugir-App/Engines). CrossOver and Sikarugir also use [Sikarugir’s runtime libraries](https://github.com/Sikarugir-App/Template).
+- **MetalSharp** · [MetalSharp Wine](https://github.com/metalsharp/MetalSharp-Wine) supplies the Rosetta and FEX builds and their [bundled components](https://github.com/metalsharp/MetalSharp-Wine/blob/v17.0/docs/LICENSES.md).
+- **FEX preview** · [Highball’s Arm build](https://github.com/gauthierpiarrette/highball-engine/tree/fc628ae108aead7270812088a38b9ef942ba6970) combines [WineHQ Wine](https://gitlab.winehq.org/wine/wine) with [FEX-Emu](https://github.com/FEX-Emu/FEX).
+
+## Graphics
+
+[DXMT](https://github.com/3Shain/dxmt) and [Highball’s fork](https://github.com/gauthierpiarrette/dxmt) · [DXVK](https://github.com/doitsujin/dxvk) · [D3DMetal by Apple](https://developer.apple.com/games/game-porting-toolkit/) · [Mullion](https://github.com/dttdrv/mullion) · [MetalVulkan](https://github.com/metalsharp/MetalVulkan) · [WineMetalGL](https://github.com/metalsharp/WineMetalGL)
+
+[Builds and source versions](https://github.com/MacPeat/Peat/tree/main/Packages/PeatCatalog#engine-sources) · [Runtime notices](https://github.com/MacPeat/peat-runtimes/blob/main/NOTICE.md)
+
+## Licenses
 
 [Peat](https://github.com/MacPeat/Peat) and this [Hugo website](https://github.com/MacPeat/peat-website) use GPL-3.0. The icon and screenshot come from Peat. Game artwork and trademarks belong to their owners.
 
