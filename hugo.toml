@@ -4,7 +4,7 @@ languageCode = 'en-US'
 disableKinds = ['RSS', 'taxonomy', 'term']
 
 [params]
-  release = '0.1.0'
+  release = '0.3.0'
   repo = 'https://github.com/MacPeat/Peat'
   compatibility = 'https://github.com/MacPeat/peat-compatibility'
 

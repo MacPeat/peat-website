@@ -14,8 +14,10 @@
   {{- end }}
   <title>{{ $title }}</title>
   <meta name="description" content="{{ $description }}">
-  <meta name="theme-color" content="#0e0e11">
-  <link rel="icon" href="{{ "assets/peat.png" | relURL }}">
+  <meta name="theme-color" content="#100e0d">
+  {{- $icon := "assets/peat-128.png" | relURL }}
+  <link rel="icon" type="image/png" sizes="128x128" href="{{ $icon }}">
+  <link rel="apple-touch-icon" href="{{ "assets/peat.png" | relURL }}">
   <link rel="canonical" href="{{ .Permalink }}">
   {{ if or .Params.prediction (eq .Kind "404") }}<meta name="robots" content="noindex,follow">{{ end }}
   <meta property="og:title" content="{{ $title }}">
@@ -32,7 +34,7 @@
 <body class="{{ if .IsHome }}home{{ else }}inside{{ end }}">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap bar">
-  <a class="brand" href="{{ site.Home.RelPermalink }}"><img width="44" height="44" src="{{ "assets/peat.png" | relURL }}" alt="">Peat</a>
+  <a class="brand" href="{{ site.Home.RelPermalink }}"><img width="50" height="50" src="{{ $icon }}" alt="">Peat</a>
   <nav id="nav" aria-label="Main">
     {{ range site.Menus.main }}
       <a href="{{ .URL }}"{{ if or ($.IsMenuCurrent .Menu .) (and (eq .Name "Catalog") (or (eq $.Section "games") $.Params.predictions)) }} aria-current="page"{{ end }}>{{ .Name }}</a>
