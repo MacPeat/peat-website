@@ -1,3 +1,4 @@
+{{ (resources.FromString "data/release.txt" (printf "%s\n" site.Params.release)).Publish }}
 {{/* Keep the public data files independent of Hugo's front matter normalization. */}}
 {{ $games := site.Store.Get "games" }}
 {{ (resources.FromString "data/games.json" (jsonify $games)).Publish }}

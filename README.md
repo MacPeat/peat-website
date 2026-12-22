@@ -23,7 +23,9 @@ Open the URL printed by Hugo. To build into `public/` and check links, catalog r
 
 ## Deployment
 
-[GitHub Actions](.github/workflows/deploy.yml) builds on pushes to main, daily, on manual runs and on `db-updated` events. It checks the latest [Peat release](https://github.com/MacPeat/Peat/releases/latest) for a ZIP and checksum, then sets `HUGO_PARAMS_RELEASE` to update download links.
+[GitHub Actions](.github/workflows/deploy.yml) checks the latest [stable Peat release](https://github.com/MacPeat/Peat/releases/latest) every ten minutes. It verifies the versioned ZIP and checksum are uploaded and nonempty. If the version differs from the [deployed version](https://macpeat.github.io/peat-website/data/release.txt), it builds and publishes the site. A failed deployment leaves the old version live, so the next check retries. GitHub can delay scheduled checks.
+
+Pushes to `main`, manual runs, `db-updated` events and the daily catalog refresh always rebuild. Each build sets `HUGO_PARAMS_RELEASE` from GitHub. The version in `hugo.toml` is a local preview default and needs no release-time edit. To preview a different version locally, run `HUGO_PARAMS_RELEASE=1.2.3 hugo server`.
 
 ## Credits and licensing
 

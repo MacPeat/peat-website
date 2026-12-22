@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
   schedule:
+    # Keep the daily catalog refresh even when the Peat version hasn't changed.
     - cron: '27 5 * * *'
+    - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
   repository_dispatch:
     types: [db-updated]
@@ -14,10 +16,50 @@ permissions:
 
 concurrency:
   group: pages
+  # A release check must not replace a queued push or catalog refresh.
+  queue: max
   cancel-in-progress: false
 
 jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.latest.outputs.version }}
+    steps:
+      - name: Check the latest packaged Peat release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK_ONLY: ${{ github.event_name == 'schedule' && github.event.schedule != '27 5 * * *' }}
+        run: |
+          set -euo pipefail
+          release=$(gh api repos/MacPeat/Peat/releases/latest)
+          version=$(jq -er 'select(.draft == false and .prerelease == false) |
+            .tag_name | capture("^v(?<v>[0-9]+\\.[0-9]+\\.[0-9]+)$").v' <<< "$release")
+          for file in "Peat-$version.zip" "Peat-$version.zip.sha256"; do
+            jq -e --arg file "$file" 'any(.assets[]; .name == $file and .state == "uploaded" and .size > 0)' <<< "$release"
+          done
+          if [[ "$CHECK_ONLY" == true ]]; then
+            # Compare with the deployed artifact so a failed deployment is retried.
+            marker="$RUNNER_TEMP/peat-release.txt"
+            status=$(curl -sS --retry 2 --max-time 20 -o "$marker" -w '%{http_code}' \
+              https://macpeat.github.io/peat-website/data/release.txt)
+            if [[ "$status" == 200 && "$(cat "$marker")" == "$version" ]]; then
+              echo "The website already serves Peat $version."
+              exit 0
+            fi
+            # A site published before release.txt was introduced needs a first build.
+            if [[ "$status" != 200 && "$status" != 404 ]]; then
+              echo "::error::Checking the deployed release returned HTTP $status"
+              exit 1
+            fi
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: release
+    if: needs.release.outputs.version != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -44,19 +86,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/hugo-bin"
           tar -xzf "$RUNNER_TEMP/hugo.tar.gz" -C "$RUNNER_TEMP/hugo-bin" hugo
           echo "$RUNNER_TEMP/hugo-bin" >> "$GITHUB_PATH"
-      - name: Find the latest packaged Peat release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          release=$(gh api repos/MacPeat/Peat/releases/latest)
-          version=$(jq -er '.tag_name | capture("^v(?<v>[0-9]+\\.[0-9]+\\.[0-9]+)$").v' <<< "$release")
-          for file in "Peat-$version.zip" "Peat-$version.zip.sha256"; do
-            jq -e --arg file "$file" 'any(.assets[]; .name == $file and .state == "uploaded" and .size > 0)' <<< "$release"
-          done
-          echo "HUGO_PARAMS_RELEASE=$version" >> "$GITHUB_ENV"
       - name: Build with Hugo and verify pages, links and exports
         working-directory: website
+        env:
+          HUGO_PARAMS_RELEASE: ${{ needs.release.outputs.version }}
         run: |
           hugo --printPathWarnings --panicOnWarning
           node --check assets/site.js

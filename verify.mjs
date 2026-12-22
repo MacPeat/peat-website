@@ -5,7 +5,11 @@ const read = file => readFileSync('public/' + file, 'utf8')
 const home = read('index.html')
 const base = new URL(home.match(/rel="canonical" href="([^"]+)"/)[1])
 const version = process.env.HUGO_PARAMS_RELEASE || home.match(/Version (\d+\.\d+\.\d+)/)[1]
+const tag = `https://github.com/MacPeat/Peat/releases/tag/v${version}`
 const zip = `https://github.com/MacPeat/Peat/releases/download/v${version}/Peat-${version}.zip`
+assert.equal(read('data/release.txt').trim(), version, 'deployed release marker')
+assert(home.includes(`href="${tag}">Version ${version}</a>`), 'homepage release')
+assert(read('docs/install/index.html').includes(`href="${zip}.sha256"`), 'installer checksum')
 const sitemap = new Set(Array.from(read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g), m => m[1]))
 const checked = new Set()
 
@@ -16,6 +20,7 @@ function checkPage(path, prediction = false) {
   assert.equal(html.includes('noindex,follow'), prediction, path + ' indexing')
   assert.equal(html.match(/<h1>/g)?.length, 1, path + ' heading')
   assert(html.includes('href="' + zip + '"'), path + ' download')
+  assert(html.includes(`href="${tag}">Peat ${version}</a>`), path + ' release footer')
   assert(!html.includes('#ZgotmplZ'), path + ' invalid URL')
   for (const [, link] of html.matchAll(/(?:href|src|action)="([^"]+)"/g)) {
     if (link.startsWith('#')) {
