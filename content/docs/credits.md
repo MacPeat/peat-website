@@ -8,9 +8,11 @@ Peat is a fork of [Highball](https://github.com/gauthierpiarrette/highball) by G
 ## Wine engines
 
 - **CrossOver** · [Wine](https://gitlab.winehq.org/wine/wine) built from [CodeWeavers’ CrossOver sources](https://www.codeweavers.com/crossover/source) with [Highball and Peat patches](https://github.com/MacPeat/peat-runtimes/tree/main/patches).
-- **Sikarugir** · [Gcenx](https://github.com/Gcenx) and [Sikarugir’s Wine builds](https://github.com/Sikarugir-App/Engines). CrossOver and Sikarugir also use [Sikarugir’s runtime libraries](https://github.com/Sikarugir-App/Template).
+- **Sikarugir** · [Gcenx](https://github.com/Gcenx) maintains [Sikarugir’s Wine builds](https://github.com/Sikarugir-App/Engines).
 - **MetalSharp** · [MetalSharp Wine](https://github.com/metalsharp/MetalSharp-Wine) supplies the Rosetta and FEX builds and their [bundled components](https://github.com/metalsharp/MetalSharp-Wine/blob/v17.0/docs/LICENSES.md).
 - **FEX preview** · [Highball’s Arm build](https://github.com/gauthierpiarrette/highball-engine/tree/fc628ae108aead7270812088a38b9ef942ba6970) combines [WineHQ Wine](https://gitlab.winehq.org/wine/wine) with [FEX-Emu](https://github.com/FEX-Emu/FEX).
+
+CrossOver r39 and Sikarugir r33 share [Peat’s runtime libraries](https://github.com/MacPeat/peat-runtimes/tree/shared-runtime-x86_64-v1/shared-runtime). Earlier profiles and the separate DXVK and D9VK downloads use [Sikarugir Template](https://github.com/Sikarugir-App/Template).
 
 ## Graphics
 
