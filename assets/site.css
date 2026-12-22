@@ -47,13 +47,14 @@ header::after {
 }
 .bar,.brand,nav,.tools,.git,.button,.actions,.more,.line,.tabs,.totals,.summary,.search,.only,.pager,.requirements,.verdict { display: flex; align-items: center }
 .bar { position: relative; height: 88px; gap: 44px }
-.brand { width: fit-content; gap: 11px; margin-left: -5px; font: small-caps 500 33px/1 var(--book); letter-spacing: .08em }
-.brand img { width: 50px; height: 50px }
+.brand { width: fit-content; font: small-caps 500 33px/1 var(--book); letter-spacing: .08em }
+.bar .brand { gap: 11px; margin-left: -5px }
+.bar .brand img { width: 50px; height: 50px }
 .bar nav { gap: 38px; font: 500 16px/1.3 var(--book); color: #dfd3c2; letter-spacing: .02em }
 @media (min-width:951px) {
   .bar nav { position: absolute; left: 50%; transform: translateX(-50%) }
 }
-.brand:hover,.bar nav a:hover,.git:hover { color: #fff0d4 }
+.bar .brand:hover,.bar nav a:hover,.git:hover { color: #fff0d4 }
 [aria-current="page"] { color: var(--ruby) }
 .tools { margin-left: auto; gap: 24px }
 .git { gap: 10px; font-size: 14px; font-weight: 500; color: var(--dim) }
@@ -93,7 +94,8 @@ header::after {
 }
 .showcase { display: grid; grid-template-columns: minmax(0,1fr); justify-items: center; gap: 54px; padding-block: 75px 55px }
 .intro { text-align: center; text-shadow: 0 2px 6px #000 }
-.intro h1 { font-size: clamp(63px,7vw,107px); line-height: 1.08; letter-spacing: -.038em }
+.intro .brand { margin-inline: auto; gap: .2em; font-size: clamp(72px,7vw,107px) }
+.intro .brand img { width: 1.2em; height: 1.2em }
 .intro>p {
   margin: 12px auto 28px; max-width: 22em; font-size: 20px; line-height: 1.55;
   text-wrap: pretty; color: #e3dbcf;
@@ -294,8 +296,9 @@ footer { border-top:1px solid var(--line) }
 }
 @media (max-width:780px) {
   .bar { height:70px }
-  .brand { font-size:28px; gap:7px }
-  .brand img { width:43px; height:43px }
+  .bar .brand { font-size:28px; gap:7px }
+  .bar .brand img { width:43px; height:43px }
+  .home .tools { width:100%; justify-content:space-between }
   .bar nav { display:none; position:absolute; top:66px; left:0; right:0; background:var(--surface); border:1px solid var(--line); padding:10px; border-radius:var(--round); box-shadow:0 12px 40px #000b }
   .bar nav.open { display:grid; gap:0 }
   .bar nav a { padding:13px 15px; border-radius:var(--round) }
@@ -309,7 +312,7 @@ footer { border-top:1px solid var(--line) }
       url(highlands.webp) 53% top / auto 94% no-repeat;
   }
   .showcase { padding-block:52px; gap:43px }
-  .intro h1 { font-size:clamp(44px,13.4vw,82px) }
+  .intro .brand { font-size:clamp(54px,15vw,72px) }
   .intro>p { font-size:17px }
   .preview { width:min(100%,620px) }
   .lookup>.line { flex-direction:column; align-items:stretch;gap:20px; margin-bottom:20px }
@@ -337,7 +340,6 @@ footer { border-top:1px solid var(--line) }
   .home .git span {display:initial}
   .button.small {height:35px;font-size:13px;padding-inline:12px}
   .intro>p { font-size:16px; max-width:22em; text-wrap:pretty; margin:14px auto 23px }
-  .intro h1 { font-size:clamp(39px,13vw,74px) }
   .requirements { margin-top:17px }
   .listing>.line .more {font-size:13px}
   .listing>.line h1 {font-size:clamp(24px,6.6vw,32px)}

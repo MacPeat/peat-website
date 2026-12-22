@@ -18,7 +18,14 @@ function checkPage(path, prediction = false) {
   const html = read(path + 'index.html')
   assert.equal(sitemap.has(page.href), !prediction, path + ' sitemap')
   assert.equal(html.includes('noindex,follow'), prediction, path + ' indexing')
-  assert.equal(html.match(/<h1>/g)?.length, 1, path + ' heading')
+  assert.equal(html.match(/<h1\b/g)?.length, 1, path + ' heading')
+  assert.equal(html.match(/class="brand"/g)?.length, 1, path + ' single Peat logo and wordmark')
+  if (path === '') {
+    assert.match(html, /<h1 class="brand"><img [^>]+>Peat<\/h1>/, 'homepage brand heading')
+  } else {
+    const header = html.split('</header>')[0]
+    assert(header.includes('<a class="brand" href="' + base.pathname + '"'), path + ' header home link')
+  }
   assert(html.includes('href="' + zip + '"'), path + ' download')
   assert(html.includes(`href="${tag}">Peat ${version}</a>`), path + ' release footer')
   assert(!html.includes('#ZgotmplZ'), path + ' invalid URL')

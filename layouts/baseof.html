@@ -34,7 +34,7 @@
 <body class="{{ if .IsHome }}home{{ else }}inside{{ end }}">
 <a class="skip" href="#main">Skip to content</a>
 <header><div class="wrap bar">
-  <a class="brand" href="{{ site.Home.RelPermalink }}"><img width="50" height="50" src="{{ $icon }}" alt="">Peat</a>
+  {{ if not .IsHome }}<a class="brand" href="{{ site.Home.RelPermalink }}" aria-label="Peat home">{{ partial "brand.html" . }}</a>{{ end }}
   <nav id="nav" aria-label="Main">
     {{ range site.Menus.main }}
       <a href="{{ .URL }}"{{ if or ($.IsMenuCurrent .Menu .) (and (eq .Name "Catalog") (or (eq $.Section "games") $.Params.predictions)) }} aria-current="page"{{ end }}>{{ .Name }}</a>

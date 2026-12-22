@@ -3,7 +3,7 @@
   {{ $library := "assets/library.webp" | relURL }}
   <section class="hero"><div class="wrap showcase">
     <div class="intro">
-      <h1>{{ .Title }}</h1>
+      <h1 class="brand">{{ partial "brand.html" . }}</h1>
       <p>{{ .Description }}</p>
       <div class="actions">
         {{ partial "download.html" . }}

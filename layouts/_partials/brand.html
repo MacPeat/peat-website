@@ -1,0 +1,2 @@
+{{- $icon := cond .IsHome "assets/peat.png" "assets/peat-128.png" -}}
+<img src="{{ $icon | relURL }}" width="50" height="50" alt="">{{ site.Title -}}
