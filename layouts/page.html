@@ -1,5 +1,5 @@
 {{ define "main" }}
-  <article class="wrap reading prose">
+  <article class="wrap reading prose"{{ with .Params.contentLang }} lang="{{ . }}"{{ end }}>
     <h1>{{ .Title }}</h1>
     {{ .Content }}
   </article>

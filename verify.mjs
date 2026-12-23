@@ -13,6 +13,27 @@ assert(read('docs/install/index.html').includes(`href="${zip}.sha256"`), 'instal
 const sitemap = new Set(Array.from(read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g), m => m[1]))
 const checked = new Set()
 
+function checkLocalLink(url, source) {
+  const key = url.pathname + url.hash
+  if (url.origin !== base.origin || checked.has(key)) return
+  assert(url.pathname.startsWith(base.pathname), source + ' outside project ' + key)
+  const file = url.pathname.slice(base.pathname.length) + (url.pathname.endsWith('/') ? 'index.html' : '')
+  assert(existsSync('public/' + file), source + ' broken link ' + key)
+  if (url.hash && file.endsWith('.html')) {
+    const id = decodeURIComponent(url.hash.slice(1))
+    assert(read(file).includes('id="' + id + '"'), source + ' missing anchor ' + key)
+  }
+  checked.add(key)
+}
+
+// Optionally check links from the app's Markdown and HTML against this build.
+for (const source of process.argv.slice(2)) {
+  const doc = readFileSync(source, 'utf8')
+  for (const [, link] of doc.matchAll(/(?:\]\(|href=")(https?:\/\/[^"\s)]+)/g)) {
+    if (link.startsWith(base.href)) checkLocalLink(new URL(link), source)
+  }
+}
+
 function checkPage(path, prediction = false) {
   const page = new URL(path, base)
   const html = read(path + 'index.html')
@@ -34,12 +55,7 @@ function checkPage(path, prediction = false) {
       assert(html.includes('id="' + link.slice(1) + '"'), path + ' missing anchor ' + link)
       continue
     }
-    const url = new URL(link, page)
-    if (url.origin !== base.origin || checked.has(url.pathname)) continue
-    assert(url.pathname.startsWith(base.pathname), path + ' outside project ' + link)
-    const file = url.pathname.slice(base.pathname.length)
-    assert(existsSync('public/' + file + (url.pathname.endsWith('/') ? 'index.html' : '')), path + ' broken link ' + link)
-    checked.add(url.pathname)
+    checkLocalLink(new URL(link, page), path)
   }
   return html
 }

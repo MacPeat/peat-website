@@ -15,7 +15,9 @@ Open the URL printed by Hugo. To build into `public/` and check links, catalog r
 
 ## Editing
 
+- Keep player instructions here. The [app READMEs](https://github.com/MacPeat/Peat) link to these guides and GitHub Releases. Build and test instructions belong in the app repository.
 - Edit the homepage and guides in `content/`, templates in `layouts/` and CSS and JavaScript in `assets/`.
+- After building, run `node verify.mjs ../Peat/README.md ../Peat/README.zh-CN.md` to check the app’s links against the generated pages and section headings. This is optional and uses a local Peat checkout.
 - The header and favicon use Peat’s 128 px export, and the touch icon uses the 512 px PNG. The homepage uses an original Highland landscape in `static/assets/highlands.webp`. Adjust the crop and shading in `assets/site.css`.
 - [The content adapter](content/games/_content.gotmpl) joins games, reports and recipes from the directories mounted in `hugo.toml`. Change game data in the compatibility repository.
 - Mac records take precedence over Linux predictions. Prediction pages stay out of the sitemap and use `noindex`.
