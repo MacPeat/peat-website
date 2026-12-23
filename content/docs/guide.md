@@ -21,7 +21,7 @@ Select the game's cover in your library and click **Play**. Use **Launchers** to
 
 ## Environments
 
-Each new environment has its own Windows drive, programs and settings. A [live link]({{< relref "/vs#copy-or-live-link" >}}) shares its Windows files with the source app. To try a different Wine build in isolation, duplicate the environment in **Settings → Environments** first.
+Each environment has its own Windows drive, programs and settings. [Imported environments]({{< relref "/vs#what-peat-copies" >}}) can still share Mac folders and external game libraries with the original. To try a different Wine build in isolation, duplicate the environment in **Settings → Environments** first.
 
 If you have several copies of a game, look under the cover for the environment name or **Mac version**. You can also search by environment name.
 
